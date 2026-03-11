@@ -1,113 +1,122 @@
 # GitHub Repository Summarizer
 
-A FastAPI service that accepts a GitHub repository URL and returns an LLM-generated summary of what the project does, the technologies used, and how it's structured.
+Ever wanted to instantly understand what a GitHub project does without digging through dozens of files? This tool does exactly that. Point it at any public GitHub repo and it comes back with a plain-English summary of the project, the tech stack it uses, and how the code is laid out.
+
+It's built with FastAPI and uses an LLM via Nebius to generate the summary.
 
 ## How It Works
 
-1. Calls the GitHub API to fetch the repository's full file tree.
-2. Filters out noise (binaries, lock files, `node_modules/`, etc.) and prioritises high-signal files (README, package manifests, top-level source files).
-3. Fetches file contents concurrently, respecting a token-budget cap so the LLM context window is never exceeded.
-4. Sends the curated context to an LLM and returns a structured JSON response.
+It's pretty straightforward under the hood. First it hits the GitHub API to grab the repo's file tree. Then it ignores the stuff that doesn't matter, like binaries, lock files, node_modules, and build artifacts. After that it picks out the most useful files like the README, package manifests, and top-level source files and fetches their contents. Finally it bundles all of that into a prompt, sends it to an LLM, and returns a clean structured summary.
 
-## Requirements
+The whole thing is designed to work within LLM context limits, so even large repos won't cause issues.
 
-* Python 3.10+
-* A **Nebius Token Factory** API key
-* *(Optional)* A GitHub personal access token to avoid GitHub's 60 req/hour unauthenticated rate limit
+## What You'll Need
 
-## Installation
+- Python 3.10 or newer
+- A Nebius Token Factory API key (get one at https://studio.nebius.ai/)
+- A GitHub personal access token is optional but recommended. Without one, GitHub limits you to 60 API requests per hour which can be a problem for larger repos.
+
+## Getting Started
+
+### 1. Install dependencies
 
 ```bash
-# 1. Clone / copy the project
 cd github-summarizer
 
-# 2. Create and activate a virtual environment (recommended)
+# Create a virtual environment to keep things tidy
 python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
 
-# 3. Install dependencies
+# Activate it
+source .venv/bin/activate        # Linux / macOS
+.venv\Scripts\Activate.ps1       # Windows PowerShell
+.venv\Scripts\activate.bat       # Windows Command Prompt
+
+# Install
 pip install -r requirements.txt
 ```
 
-## Configuration
+### 2. Set your API keys
 
-Set environment variables before starting the server:
+One thing that trips people up: you need to set these in the same terminal window where you start the server. If you set them in a different window, the server simply won't see them.
 
-| Variable | Required | Description |
-|---|---|---|
-| `NEBIUS_API_KEY` | Yes | Nebius Token Factory API key |
-| `NEBIUS_MODEL` | Yes | Nebius model ID (e.g., gpt-3.5-turbo or available model in your account) |
-| `GITHUB_TOKEN` | No | GitHub personal access token (raises rate limit from 60 → 5000 req/hr) |
+**Windows PowerShell (recommended)**
 
-**Set environment variables before starting:**
+```powershell
+$env:NEBIUS_API_KEY = "your-nebius-api-key"
+$env:NEBIUS_MODEL   = "moonshotai/Kimi-K2.5"
+$env:GITHUB_TOKEN   = "your-github-token"   # optional
+```
+
+Not sure if they're set correctly? Double-check before starting:
+
+```powershell
+echo $env:NEBIUS_API_KEY
+echo $env:NEBIUS_MODEL
+```
+
+Want them to stick permanently so you never have to set them again? Run this once and then open a fresh terminal:
+
+```powershell
+[System.Environment]::SetEnvironmentVariable("NEBIUS_API_KEY", "your-nebius-api-key", "User")
+[System.Environment]::SetEnvironmentVariable("NEBIUS_MODEL",   "moonshotai/Kimi-K2.5",  "User")
+```
+
+**Windows Command Prompt**
+
+```cmd
+set NEBIUS_API_KEY=your-nebius-api-key
+set NEBIUS_MODEL=moonshotai/Kimi-K2.5
+```
+
+**Linux / macOS**
 
 ```bash
 export NEBIUS_API_KEY="your-nebius-api-key"
-export NEBIUS_MODEL="your-model-id"
-
-# Optional
-export GITHUB_TOKEN="your-github-pat"
+export NEBIUS_MODEL="moonshotai/Kimi-K2.5"
+export GITHUB_TOKEN="your-github-token"   # optional
 ```
 
-## Starting the Application
+Here's a quick reference for all the variables:
 
-### Web interface (Streamlit)
+| Variable | Required | What it's for |
+|---|---|---|
+| `NEBIUS_API_KEY` | Yes | Your Nebius API key |
+| `NEBIUS_MODEL` | Yes | The model to use, e.g. moonshotai/Kimi-K2.5 |
+| `GITHUB_TOKEN` | No | Bumps GitHub's rate limit from 60 to 5,000 requests per hour |
 
-```bash
-streamlit run streamlit_app.py
-```
+### 3. Start the server
 
-A browser window will open with a form where you can:
-- **Enter your Nebius API key** (in the "API Configuration" section)
-- **Enter your model name** (in the "API Configuration" section)
-- **Paste a GitHub repository URL**
-- **Click "Summarize"**
+Run this in the same terminal window where you set the variables:
 
-The API key and model are passed directly from the UI to the backend. You do NOT need to set environment variables for Streamlit.
-
-### API server (optional)
-
-If you want to use the API directly (e.g., with Postman or cURL):
-
-```bash
-export NEBIUS_API_KEY="your-api-key"
-export NEBIUS_MODEL="your-model-id"
-
+```powershell
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-The server is now available at `http://localhost:8000`.
+If everything is set up correctly you'll see:
 
-**For direct API calls, the API key and model are read from environment variables.** You pass only the `github_url` in the request body.
-
-## Usage
-
-### Option 1: Streamlit UI (easiest)
-
-Just run:
-
-```bash
-streamlit run streamlit_app.py
+```
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
 ```
 
-Then enter your Nebius API key and model name in the form, paste a GitHub URL, and click Summarize.
+## Don't Want to Set Anything Up?
 
-### Option 2: Direct API calls (Postman / cURL)
+If you just want to try it out without installing anything or touching a terminal, there's a live version already deployed. Head over to https://ayush-git-summarizer.streamlit.app/, enter your Nebius API key, model name, and a GitHub URL, and you're done. No setup, no environment variables, no server to run.
 
-First, set environment variables:
+## Trying It Out
 
-```bash
-export NEBIUS_API_KEY="your-api-key"
-export NEBIUS_MODEL="your-model-id"
+### Using Postman
+
+Create a new request in Postman and set the method to POST with the URL set to `http://localhost:8000/summarize`. Under the Headers tab add `Content-Type` with the value `application/json`. Then go to the Body tab, select raw, and pick JSON from the dropdown. Paste this as the body and hit Send:
+
+```json
+{
+  "github_url": "https://github.com/psf/requests"
+}
 ```
 
-Start the server:
+One thing worth knowing: don't add `NEBIUS_API_KEY` or `NEBIUS_MODEL` as headers in Postman. Those live on the server side, not in the request. If you're seeing an "API key not set" error, the fix is in your terminal, not in Postman.
 
-```bash
-uvicorn main:app --host 0.0.0.0 --port 8000
-```
-
-Then make a POST request with only the `github_url`:
+### Using cURL
 
 ```bash
 curl -X POST http://localhost:8000/summarize \
@@ -115,9 +124,19 @@ curl -X POST http://localhost:8000/summarize \
   -d '{"github_url": "https://github.com/psf/requests"}'
 ```
 
-The API automatically uses the `NEBIUS_API_KEY` and `NEBIUS_MODEL` from your environment.
+### Using the Streamlit UI locally
 
-**Response (200 OK):**
+If you'd rather use a visual interface, just run:
+
+```bash
+streamlit run streamlit_app.py
+```
+
+A browser window will open where you can type in your API key, model name, and GitHub URL. No terminal variables needed for this one.
+
+## What You Get Back
+
+A successful request returns something like this:
 
 ```json
 {
@@ -127,13 +146,7 @@ The API automatically uses the `NEBIUS_API_KEY` and `NEBIUS_MODEL` from your env
 }
 ```
 
-### Health check
-
-```bash
-curl http://localhost:8000/health
-```
-
-### Error responses
+If something goes wrong you'll get a clear error message:
 
 ```json
 {
@@ -142,17 +155,27 @@ curl http://localhost:8000/health
 }
 ```
 
-## Design Decisions
+You can also hit the health check endpoint to confirm the server is running:
 
-### Context budget strategy
+```bash
+curl http://localhost:8000/health
+```
 
-Large repos can have thousands of files — far more than any LLM context window allows. The service uses a layered filtering approach:
+## Something Not Working?
 
-1. **Ignore by path**: Directories like `node_modules/`, `.git/`, `dist/`, `venv/` are skipped entirely.
-2. **Ignore by extension**: Binary files, media, compiled output, and lock files are excluded.
-3. **Prioritise by signal**: Files are ranked — READMEs and package manifests first, then top-level files, then source files by depth.
-4. **Budget cap**: Content is accumulated in priority order up to `MAX_TOTAL_CHARS = 60,000` characters, so the LLM receives the most informative slice of the codebase.
+Here are the most common issues and how to fix them:
 
-### Why README + manifests first?
+| What you're seeing | Why it's happening | How to fix it |
+|---|---|---|
+| `NEBIUS_API_KEY environment variable not set` | You set the variable in a different terminal | Set it again in the same window where you run uvicorn |
+| `503 Service Unavailable` | API key is wrong or missing | Run `echo $env:NEBIUS_API_KEY` to check it's actually set |
+| GitHub 403 / rate limit error | Too many requests without a token | Add a `GITHUB_TOKEN` to your environment |
+| `Repository not found` | The URL is wrong or the repo is private | Double-check the URL and make sure the repo is public |
 
-These files were *written for humans* and contain the highest information density about purpose, dependencies, and architecture. A `package.json` or `pyproject.toml` alone can identify the full technology stack; a README can explain the entire project.
+## Under the Hood
+
+One of the trickier parts of this project is that big repos can have thousands of files, and you can't just dump all of that into an LLM prompt. The solution is a layered filtering approach.
+
+First, it skips the noise entirely. Directories like `node_modules/`, `.git/`, `dist/`, and `venv/` are ignored outright, along with binaries, media files, compiled output, and lock files. Then it ranks what's left. READMEs and package manifests like `package.json` or `pyproject.toml` are fetched first because they're written for humans and pack in a lot of useful information. Shallow source files come next, deeper ones last. Finally, content is added to the prompt in priority order until it hits a cap of 60,000 characters, so the LLM always gets the most informative slice of the codebase.
+
+The thinking behind this is simple: a good README plus a couple of config files will tell you more about a project than a hundred random source files ever could.
