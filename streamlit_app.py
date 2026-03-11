@@ -71,8 +71,8 @@ def main():
     st.write("Enter the URL of a GitHub repository and get a quick overview of the project using an LLM.")
 
     st.subheader("API Configuration")
-    api_key = st.text_input("Nebius API Key", type="password", placeholder="Enter your Nebius API key here")
-    model = st.text_input("Model ID", placeholder="e.g., gpt-3.5-turbo or other available Nebius model")
+    api_key = st.text_input("Nebius API Key", type="password", help="Your Nebius API key")
+    model = st.text_input("Model Name", placeholder="e.g., gpt-4", help="The model name to use from Nebius")
 
     st.subheader("Repository")
     github_url = st.text_input("GitHub repository URL", placeholder="https://github.com/owner/repo")
@@ -83,7 +83,7 @@ def main():
         elif not api_key:
             st.warning("Please provide your Nebius API key.")
         elif not model:
-            st.warning("Please provide a Nebius model ID.")
+            st.warning("Please provide a model name.")
         else:
             with st.spinner("Fetching and summarizing..."):
                 result = summarize_repo(github_url, api_key, model)

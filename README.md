@@ -36,38 +36,86 @@ Set environment variables before starting the server:
 | Variable | Required | Description |
 |---|---|---|
 | `NEBIUS_API_KEY` | Yes | Nebius Token Factory API key |
+| `NEBIUS_MODEL` | Yes | Nebius model ID (e.g., gpt-3.5-turbo or available model in your account) |
 | `GITHUB_TOKEN` | No | GitHub personal access token (raises rate limit from 60 → 5000 req/hr) |
 
-**Only Nebius is supported; make sure `NEBIUS_API_KEY` is configured or entered in the UI.**
+**Set environment variables before starting:**
 
 ```bash
-export NEBIUS_API_KEY="your-nebius-key-here"
+export NEBIUS_API_KEY="your-nebius-api-key"
+export NEBIUS_MODEL="your-model-id"
+
 # Optional
 export GITHUB_TOKEN="your-github-pat"
 ```
 
 ## Starting the Application
 
-### Web interface (Streamlit - standalone)
+### Web interface (Streamlit)
 
 ```bash
-cd github-summarizer
 streamlit run streamlit_app.py
 ```
 
-A browser window will open with a simple form where you can paste a GitHub URL, enter your **Nebius API key**, and provide a **Model ID** (the model available in your Nebius account). The service will then analyze the repository and return a summary.
+A browser window will open with a form where you can:
+- **Enter your Nebius API key** (in the "API Configuration" section)
+- **Enter your model name** (in the "API Configuration" section)
+- **Paste a GitHub repository URL**
+- **Click "Summarize"**
 
+The API key and model are passed directly from the UI to the backend. You do NOT need to set environment variables for Streamlit.
 
 ### API server (optional)
 
-If you prefer to use the API directly or integrate with other clients:
+If you want to use the API directly (e.g., with Postman or cURL):
 
 ```bash
+export NEBIUS_API_KEY="your-api-key"
+export NEBIUS_MODEL="your-model-id"
+
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
 The server is now available at `http://localhost:8000`.
 
+**For direct API calls, the API key and model are read from environment variables.** You pass only the `github_url` in the request body.
+
+## Usage
+
+### Option 1: Streamlit UI (easiest)
+
+Just run:
+
+```bash
+streamlit run streamlit_app.py
+```
+
+Then enter your Nebius API key and model name in the form, paste a GitHub URL, and click Summarize.
+
+### Option 2: Direct API calls (Postman / cURL)
+
+First, set environment variables:
+
+```bash
+export NEBIUS_API_KEY="your-api-key"
+export NEBIUS_MODEL="your-model-id"
+```
+
+Start the server:
+
+```bash
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+Then make a POST request with only the `github_url`:
+
+```bash
+curl -X POST http://localhost:8000/summarize \
+  -H "Content-Type: application/json" \
+  -d '{"github_url": "https://github.com/psf/requests"}'
+```
+
+The API automatically uses the `NEBIUS_API_KEY` and `NEBIUS_MODEL` from your environment.
 
 **Response (200 OK):**
 

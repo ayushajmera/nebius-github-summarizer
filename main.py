@@ -32,12 +32,12 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 
 NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
+NEBIUS_MODEL = os.getenv("NEBIUS_MODEL")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")  # optional – raises rate limits
 
 # we always use Nebius when the key is provided
 LLM_PROVIDER = "nebius" if NEBIUS_API_KEY else None
-# default model removed; users must supply a valid Nebius model string
-LLM_MODEL = None
+LLM_MODEL = NEBIUS_MODEL
 
 # ---------------------------------------------------------------------------
 # GitHub helpers
@@ -234,13 +234,15 @@ async def call_nebius(prompt: str, api_key: str, model: str) -> dict:
 
 
 async def call_llm(prompt: str, api_key: Optional[str] = None, model: Optional[str] = None) -> dict:
-    effective_api_key = api_key or NEBIUS_API_KEY
-    effective_model = model or LLM_MODEL
-    if not effective_api_key:
-        raise RuntimeError("No Nebius API key configured.")
-    if not effective_model:
-        raise RuntimeError("No model specified. Please provide a Nebius model ID (e.g., from your Nebius account).")
-    return await call_nebius(prompt, effective_api_key, effective_model)
+    # Use provided credentials, fall back to environment variables
+    final_api_key = api_key or NEBIUS_API_KEY
+    final_model = model or NEBIUS_MODEL
+    
+    if not final_api_key:
+        raise RuntimeError("NEBIUS_API_KEY environment variable not set and no api_key provided.")
+    if not final_model:
+        raise RuntimeError("NEBIUS_MODEL environment variable not set and no model provided.")
+    return await call_nebius(prompt, final_api_key, final_model)
 
 
 # ---------------------------------------------------------------------------
